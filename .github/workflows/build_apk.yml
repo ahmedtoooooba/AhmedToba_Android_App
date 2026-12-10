@@ -51,3 +51,13 @@ jobs:
         with:
           name: AhmedToba_PanelPro_V45.8.0_Android_APK
           path: AhmedToba_Android_App
+          
+   - name: Publish APK to GitHub Release
+     uses: softprops/action-gh-release@v2
+     with:
+       tag_name: android-v45.8.0
+       name: "AhmedToba Panel PRO V45.8.0 — Android APK"
+       files: AhmedToba_Android_App/app/build/outputs/apk/release/*.apk
+
+
+  
