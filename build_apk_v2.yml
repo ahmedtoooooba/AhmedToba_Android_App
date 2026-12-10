@@ -1,0 +1,63 @@
+name: Build AhmedToba APK
+
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract Android Project ZIP
+        run: |
+          for f in *.zip; do
+            unzip -o "$f"
+          done
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Generate Release Keystore
+        working-directory: AhmedToba_Android_App
+        run: |
+          if [ ! -f app/ahmedtoba_release.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore app/ahmedtoba_release.keystore \
+              -alias ahmedtoba \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "AhmedToba2026!" \
+              -keypass "AhmedToba2026!" \
+              -dname "CN=AhmedToba, OU=PanelPro, O=AhmedTobaCloud, L=Cairo, S=Giza, C=EG"
+          fi
+
+      - name: Build Signed Release APK
+        working-directory: AhmedToba_Android_App
+        run: gradle assembleRelease --no-daemon
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AhmedToba_PanelPro_V45.8.0_Android_APK
+          path: AhmedToba_Android_App/app/build/outputs/apk/release/*.apk
+
+      - name: Publish APK to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: android-v45.8.0
+          name: "AhmedToba Panel PRO V45.8.0 — Android APK"
+          files: AhmedToba_Android_App/app/build/outputs/apk/release/*.apk
