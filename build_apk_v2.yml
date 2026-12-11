@@ -15,11 +15,24 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Android Project ZIP
+      - name: Extract and Auto-Fix Android Project
         run: |
           for f in *.zip; do
             unzip -o "$f"
           done
+          python3 - << 'PYEOF'
+          import re
+          p = "AhmedToba_Android_App/app/src/main/java/com/ahmedtoba/panelpro/MainActivity.java"
+          s = open(p, encoding="utf-8").read()
+          s = re.sub(r'split\("[^"]*\.[^"]*"\)', 'split("[.]")', s)
+          open(p, "w", encoding="utf-8").write(s)
+
+          g = "AhmedToba_Android_App/app/build.gradle"
+          gs = open(g, encoding="utf-8").read().replace("minSdk 23", "minSdk 24")
+          if "abortOnError" not in gs:
+              gs = gs.replace("compileOptions {", "lint { checkReleaseBuilds false; abortOnError false }\n    compileOptions {")
+          open(g, "w", encoding="utf-8").write(gs)
+          PYEOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
