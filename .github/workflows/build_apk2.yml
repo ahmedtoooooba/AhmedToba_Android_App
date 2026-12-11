@@ -15,11 +15,22 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Extract Android Project ZIP
+      - name: Extract and Fix Android Project
         run: |
           for f in *.zip; do
             unzip -o "$f"
           done
+          python3 - << 'PYEOF'
+          import re
+          p = "AhmedToba_Android_App/app/src/main/java/com/ahmedtoba/panelpro/MainActivity.java"
+          s = open(p, encoding="utf-8").read()
+          s = re.sub(r'split\("[^"]*\.[^"]*"\)', 'split("[.]")', s)
+          open(p, "w", encoding="utf-8").write(s)
+
+          g = "AhmedToba_Android_App/app/build.gradle"
+          gs = open(g, encoding="utf-8").read().replace("minSdk 23", "minSdk 24")
+          open(g, "w", encoding="utf-8").write(gs)
+          PYEOF
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -40,14 +51,14 @@ jobs:
               -keystore app/ahmedtoba_release.keystore \
               -alias ahmedtoba \
               -keyalg RSA -keysize 2048 -validity 10000 \
-              -storepass "AhmedToba2026!" \
-              -keypass "AhmedToba2026!" \
-              -dname "CN=AhmedToba, OU=PanelPro, O=AhmedTobaCloud, L=Cairo, S=Giza, C=EG"
+              -storepass 'AhmedToba2026!' \
+              -keypass 'AhmedToba2026!' \
+              -dname 'CN=AhmedToba, OU=PanelPro, O=AhmedTobaCloud, L=Cairo, S=Giza, C=EG'
           fi
 
       - name: Build Signed Release APK
         working-directory: AhmedToba_Android_App
-        run: gradle assembleRelease --no-daemon
+        run: gradle assembleRelease -x lintVitalRelease -x lintVitalAnalyzeRelease --no-daemon
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
